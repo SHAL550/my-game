@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Try to go Home</title>
+<style>
+/* Body styling */
+body {
+    margin: 0;
+    overflow: hidden;
+    background: skyblue;
+    font-family: 'Arial', sans-serif;
+    text-align: center;
+}
+
+/* Canvas styling */
+canvas {
+    background: lightgreen;
+    display: block;
+    margin: 20px auto;
+    border: 5px solid #333; /* dark border around canvas */
+    border-radius: 15px;     /* rounded corners */
+    box-shadow: 0 0 20px rgba(0,0,0,0.5); /* soft shadow */
+}
+
+/* Heading styling */
+h1 {
+    color: darkblue;
+    text-align: center;
+    font-size: 50px;
+    margin-top: 20px;
+    text-shadow: 2px 2px 5px white; /* adds glow effect */
+    letter-spacing: 2px;
+}
+
+/* Game over / win messages styling */
+.message {
+    position: absolute;
+    top: 40%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 50px;
+    font-weight: bold;
+    color: black;
+    text-shadow: 2px 2px 5px white;
+    pointer-events: none;
+}
+</style>
+</head>
+<body>
+
+<h1><u><i>FIND HOME</i></u></h1>
+<canvas id="gameCanvas" width="1000" height="400"></canvas>
+
+<script>
+const canvas = document.getElementById("gameCanvas")
+const ctx = canvas.getContext("2d")
+
+let gravity = 0.8
+let velocity = 0
+let jumping = false
+let gameOver = false
+let win = false
+
+let speed = 10
+let childX = 120
+let childY = 280
+
+// Obstacles
+let obstacles = []
+
+// Home
+let homeX = 9000
+
+// Create obstacles
+setInterval(() => {
+    obstacles.push({
+        x: canvas.width,
+        width: 30 + Math.random()*50,
+        height: 20 + Math.random()*70
+    })
+}, 700)
+
+// Jump
+document.addEventListener("keydown", e => {
+    if(e.code === "Space" && !jumping){
+        velocity = -15
+        jumping = true
+    }
+})
+
+function update() {
+    if(gameOver || win) return
+
+    // Gravity
+    velocity += gravity
+    childY += velocity
+    if(childY >= 280){
+        childY = 280
+        jumping = false
+    }
+
+    // Move obstacles
+    for(let i=0; i<obstacles.length; i++){
+        obstacles[i].x -= speed
+
+        // Collision with child
+        if(childX < obstacles[i].x + obstacles[i].width &&
+           childX + 30 > obstacles[i].x &&
+           childY + 80 > 360 - obstacles[i].height){
+            gameOver = true
+        }
+
+        // Remove old obstacles
+        if(obstacles[i].x < -100){
+            obstacles.splice(i,1)
+            i--
+        }
+    }
+
+    // Move home
+    homeX -= speed
+    if(homeX <= 500){
+        win = true
+    }
+}
+
+function draw() {
+    ctx.clearRect(0,0,canvas.width,canvas.height)
+
+    // Ground
+    ctx.fillStyle="green"
+    ctx.fillRect(0,360,canvas.width,40)
+
+    // ===== CHILD (Human Shape) =====
+    ctx.fillStyle="chocolate"
+    ctx.beginPath()
+    ctx.arc(childX,childY,15,0,Math.PI*2)
+    ctx.fill()
+    ctx.fillRect(childX-5,childY+15,10,40)
+    ctx.fillRect(childX-20,childY+25,40,5)
+    ctx.fillRect(childX-10,childY+55,5,25)
+    ctx.fillRect(childX+5,childY+55,5,25)
+
+    // ===== OBSTACLES =====
+    ctx.fillStyle="brown"
+    for(let o of obstacles){
+        ctx.fillRect(o.x,360-o.height,o.width,o.height)
+    }
+
+    // ===== HOME =====
+    let houseX = homeX
+    let houseY = 250
+    let houseWidth = 100
+    let houseHeight = 110
+
+    // House body
+    ctx.fillStyle="blue"
+    ctx.fillRect(houseX, houseY, houseWidth, houseHeight)
+
+    // Roof
+    ctx.fillStyle="brown"
+    ctx.beginPath()
+    ctx.moveTo(houseX, houseY)
+    ctx.lineTo(houseX+houseWidth/2, houseY - 50)
+    ctx.lineTo(houseX+houseWidth, houseY)
+    ctx.closePath()
+    ctx.fill()
+
+    // Door
+    ctx.fillStyle="yellow"
+    ctx.fillRect(houseX + 15,houseY + houseHeight - 50, 30, 50)
+
+    // Windows
+    ctx.fillStyle="yellow"
+    ctx.fillRect(houseX+15, houseY+20, 20, 20)
+    ctx.fillRect(houseX+houseWidth-35, houseY+20,20,20)
+
+    // Game messages
+    if(gameOver){
+        ctx.fillStyle="black"
+        ctx.font="40px Tahoma"
+        ctx.fillText("FAILED TO REACH HOME!",250,200)
+    }
+
+    if(win){
+        ctx.fillStyle="black"
+        ctx.font="40px Arial"
+        ctx.fillText("YOU REACHED HOME!",250,200)
+    }
+}
+
+function gameLoop(){
+    update()
+    draw()
+    requestAnimationFrame(gameLoop)
+}
+
+gameLoop()
+</script>
+</body>
+</html>
